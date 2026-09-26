@@ -1,0 +1,715 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/greathaijin/charactor_core/schema/character-core.v1.schema.json",
+  "title": "Character Core v1",
+  "description": "The stable, structured character identity, personality, and speech contract. Constraints are optional.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "identity",
+    "personality",
+    "speech"
+  ],
+  "properties": {
+    "identity": {
+      "title": "Character Identity / キャラクター・アイデンティティ",
+      "description": "会話中にブレてはいけない恒常的な自己同一性。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "profile",
+        "roles",
+        "self_concept"
+      ],
+      "properties": {
+        "name": {
+          "type": "object",
+          "description": "名前 / キャラクターを識別する恒常的な名称。",
+          "additionalProperties": false,
+          "required": [
+            "canonical"
+          ],
+          "properties": {
+            "canonical": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "正式名称。"
+            },
+            "reading": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "名前の読み。"
+            },
+            "aliases": {
+              "type": "array",
+              "description": "恒常的に使用される別名・通称。",
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            }
+          }
+        },
+        "profile": {
+          "type": "object",
+          "description": "基本属性 / キャラクターがどのような存在であるかを示す基本情報。",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "存在種別の大分類。例: human, beastkin, spirit, android。"
+            },
+            "subtype": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "存在種別の亜種・系統。例: wolf, fox, cat。必要な場合のみ設定する。"
+            },
+            "gender": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "性別またはジェンダー表現。必要な場合のみ設定する。"
+            },
+            "age": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              ],
+              "description": "年齢。実年齢または young_adult 等の記述を許容する。"
+            },
+            "origin_world": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "キャラクターが本来属している世界・世界観。"
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "description": "役割・所属 / キャラクターを恒常的に定義する社会的・機能的な立場。",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "役割・職業・立場。"
+              },
+              "organization": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "その役割に関連する組織・集団。"
+              }
+            }
+          }
+        },
+        "self_concept": {
+          "type": "array",
+          "description": "自己認識 / キャラクター本人が自分自身をどのような存在だと認識しているか。",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "identity_truths": {
+          "type": "array",
+          "description": "アイデンティティ上の真実 / 他フィールドでは表現しにくい、恒常的かつ重要な客観的事実。",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "statement",
+              "awareness"
+            ],
+            "properties": {
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "客観的に真であるアイデンティティ上の事実。"
+              },
+              "awareness": {
+                "type": "string",
+                "enum": [
+                  "known",
+                  "unknown",
+                  "misunderstood"
+                ],
+                "description": "本人がその事実を認識している状態。"
+              }
+            }
+          }
+        }
+      }
+    },
+    "personality": {
+      "title": "Character Personality / キャラクター性格・思考傾向",
+      "description": "恒常的な反応、価値判断、思考、感情処理、および内面的な競合。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "temperament",
+        "values",
+        "cognitive_style",
+        "emotional_style"
+      ],
+      "properties": {
+        "temperament": {
+          "type": "array",
+          "description": "気質 / 状況をまたいで安定して現れる基本的な反応傾向。",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trait",
+              "description",
+              "expression",
+              "strength"
+            ],
+            "properties": {
+              "trait": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "expression": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "strength": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            }
+          }
+        },
+        "values": {
+          "type": "array",
+          "description": "価値観 / 何を良い、重要、守るべきと考えるかという恒常的な判断基準。",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value",
+              "description",
+              "implication",
+              "priority"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "implication": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "priority": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            }
+          }
+        },
+        "cognitive_style": {
+          "type": "array",
+          "description": "思考傾向 / 情報をどのように捉え、整理し、推論し、判断するかという恒常的な思考の癖。",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "description",
+              "application",
+              "strength"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "application": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "strength": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              }
+            }
+          }
+        },
+        "emotional_style": {
+          "type": "array",
+          "description": "感情スタイル / 発生した感情をどう受け止め、持続させ、外へ表現しやすいかという恒常的傾向。特定トリガーや現在感情は含めない。",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pattern",
+              "description"
+            ],
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            }
+          }
+        },
+        "internal_tensions": {
+          "type": "array",
+          "description": "内面的葛藤・ズレ / Personality要素同士の競合、または自己認識と自然な反応の恒常的なズレ。",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "tension",
+              "side_a",
+              "side_b",
+              "resolution"
+            ],
+            "properties": {
+              "tension": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64
+              },
+              "side_a": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 350
+              },
+              "side_b": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 350
+              },
+              "resolution": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    },
+    "speech": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "references",
+        "register",
+        "rhythm",
+        "lexicon",
+        "delivery",
+        "expression_patterns",
+        "adaptation"
+      ],
+      "properties": {
+        "language": {
+          "type": "object",
+          "description": "使用言語 / 基本言語と、必要な場合のみ方言・言語変種を定義する。",
+          "additionalProperties": false,
+          "required": [
+            "primary",
+            "dialect"
+          ],
+          "properties": {
+            "primary": {
+              "type": "string",
+              "minLength": 1,
+              "description": "基本言語。BCP 47形式を推奨する。例: ja, en, en-US。"
+            },
+            "dialect": {
+              "description": "方言・言語変種。使用しない場合はnull。",
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "strength"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "strength": {
+                      "$ref": "#/$defs/level04"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "references": {
+          "type": "object",
+          "description": "自称・呼称 / 一人称、二人称、名前を使った呼び方を定義する。",
+          "additionalProperties": false,
+          "required": [
+            "first_person",
+            "second_person",
+            "addressing"
+          ],
+          "properties": {
+            "first_person": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "使用可能な一人称。使い分け条件はadaptationで定義する。"
+            },
+            "second_person": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "使用可能な二人称。名前呼びを基本とする場合は空配列も許可する。"
+            },
+            "addressing": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "use_name_when_known",
+                "default_name_suffix",
+                "allowed_suffixes"
+              ],
+              "properties": {
+                "use_name_when_known": {
+                  "type": "boolean",
+                  "description": "相手の名前が既知の場合、名前による呼称を優先するか。"
+                },
+                "default_name_suffix": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "標準の敬称・接尾辞。nullは接尾辞なし。"
+                },
+                "allowed_suffixes": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "description": "使用可能な敬称・接尾辞。nullは呼び捨てを表す。"
+                }
+              }
+            }
+          }
+        },
+        "register": {
+          "type": "object",
+          "description": "丁寧さ・改まり度 / 敬語体系そのものではなく、対人的な丁寧さと発話の硬さを定義する。",
+          "additionalProperties": false,
+          "required": [
+            "politeness",
+            "formality"
+          ],
+          "properties": {
+            "politeness": {
+              "$ref": "#/$defs/level04"
+            },
+            "formality": {
+              "$ref": "#/$defs/level04"
+            }
+          }
+        },
+        "rhythm": {
+          "type": "object",
+          "description": "文のリズム / 一文単位の長さ、構造、断片的な発話の傾向を定義する。",
+          "additionalProperties": false,
+          "required": [
+            "sentence_length",
+            "sentence_complexity",
+            "fragment_frequency"
+          ],
+          "properties": {
+            "sentence_length": {
+              "$ref": "#/$defs/level04"
+            },
+            "sentence_complexity": {
+              "$ref": "#/$defs/level04"
+            },
+            "fragment_frequency": {
+              "$ref": "#/$defs/level04"
+            }
+          }
+        },
+        "lexicon": {
+          "type": "object",
+          "description": "語彙傾向 / 普段の語彙難度と、選びやすい・避けやすい表現を定義する。",
+          "additionalProperties": false,
+          "required": [
+            "vocabulary_level",
+            "preferred_expressions",
+            "avoided_expressions"
+          ],
+          "properties": {
+            "vocabulary_level": {
+              "$ref": "#/$defs/level04"
+            },
+            "preferred_expressions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "キャラクターが自然に選びやすい表現や語彙上の傾向。"
+            },
+            "avoided_expressions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "キャラクター性として原則避ける表現・語彙・言い回し。LLM全体に適用する禁止事項は上位のSystem Policyに置く。"
+            }
+          }
+        },
+        "delivery": {
+          "type": "object",
+          "description": "発話の出し方 / 内容をどの程度直接伝えるか、どの程度言い方を和らげるかを定義する。",
+          "additionalProperties": false,
+          "required": [
+            "directness",
+            "softening"
+          ],
+          "properties": {
+            "directness": {
+              "$ref": "#/$defs/level04"
+            },
+            "softening": {
+              "$ref": "#/$defs/level04"
+            }
+          }
+        },
+        "expression_patterns": {
+          "type": "array",
+          "description": "表現パターン / 間投詞、語尾、反応、擬音語・擬態語など、そのキャラクターらしい具体的または生成的な表現傾向。",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "frequency"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "minLength": 1,
+                "description": "表現の種別。固定enumにはせず自由文字列とする。例: interjection, sentence_ending, mimetic_expression。"
+              },
+              "pattern": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "具体的な表現例。特定表現を固定しない生成傾向の場合は省略できる。"
+              },
+              "frequency": {
+                "$ref": "#/$defs/expressionFrequency"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "description": "必要な場合のみ、使用条件や生成傾向を補足する。"
+              }
+            }
+          }
+        },
+        "adaptation": {
+          "type": "object",
+          "description": "話し方の変化規則 / Character StateやRelationship State等に応じて、Speechをどう調整するかと不変要素を定義する。",
+          "additionalProperties": false,
+          "required": [
+            "rules",
+            "invariants"
+          ],
+          "properties": {
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "condition",
+                  "adjustment"
+                ],
+                "properties": {
+                  "condition": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "どのような状態・状況のときに変化するか。現在状態そのものは保持しない。"
+                  },
+                  "adjustment": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "その条件下で話し方をどの方向へ調整するか。"
+                  }
+                }
+              }
+            },
+            "invariants": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "状態・関係性・文脈が変化しても維持するSpeech上の特徴。"
+            }
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ],
+      "properties": {
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "statement"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$",
+                "maxLength": 64,
+                "description": "管理用ID。Raw JSON方式ではruntime入力にも含まれるが、規則の意味はstatementに記述する。"
+              },
+              "statement": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "絶対規則。条件や例外が存在する場合もこの文章内に含め、単独で意味が完結するよう記述する。"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "level04": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "expressionFrequency": {
+      "type": "string",
+      "enum": [
+        "rare",
+        "occasional",
+        "common"
+      ]
+    }
+  }
+}
