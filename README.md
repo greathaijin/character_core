@@ -30,7 +30,7 @@ A standalone distribution channel for Falietta_agent is not configured yet.
 
 Validation raises CharacterCoreValidationError with a JSON path. The input mapping is not modified.
 
-The package sample at examples/falietta/character_core.json follows the Drive specification. Its personality.emotional_style entry is an explicit placeholder because the specification requires the field while its prose sample marks the character's emotional style as undecided. Replace the placeholder once that setting is settled.
+The package sample at examples/falietta/character_core.json reflects the latest Falietta Character Core JSON from Drive, including its defined emotional style.
 
 ## Development
 
