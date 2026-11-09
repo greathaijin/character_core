@@ -10,7 +10,7 @@ on:
     types: [opened, synchronize, reopened]
 
 concurrency:
-  group: release-draft-${{ github.head_ref }}
+  group: release-pr-${{ github.head_ref }}
   cancel-in-progress: false
 
 permissions:

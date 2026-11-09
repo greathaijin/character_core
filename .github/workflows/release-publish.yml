@@ -1,0 +1,75 @@
+# Release PR (release/vX.Y.Z -> main) merged -> publish the Release vX.Y.Z
+# (the draft from release-draft.yml, or a new one) with the tag on the merge
+# commit (and run release.yml on that tag, if the repository has one).
+# Nothing happens when vX.Y.Z is already published or tagged.
+name: Release publish
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+concurrency:
+  group: release-pr-${{ github.head_ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # Only merged release branches of this repository.
+    if: >-
+      github.event.pull_request.merged
+      && startsWith(github.head_ref, 'release/v')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    # GitHub-hosted only: never the self-hosted production runner.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Publish the release and run release.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          tag="${HEAD_REF#release/}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$HEAD_REF is not release/vX.Y.Z"
+            exit 1
+          fi
+
+          # A tag pushed by hand already started release.yml.
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "::warning::Tag $tag already exists; nothing published or deployed"
+            exit 0
+          fi
+
+          # Drafts have no tag yet, so look them up in the list, not by tag.
+          release="$(gh api "repos/$GH_REPO/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$tag\") | {id, draft} | @json")"
+          release="${release%%$'\n'*}"
+          if [ -n "$release" ] && [ "$(jq -r .draft <<<"$release")" != "true" ]; then
+            echo "::warning::Release $tag is already published; nothing deployed"
+            exit 0
+          fi
+
+          if [ -n "$release" ]; then
+            url="$(gh api -X PATCH "repos/$GH_REPO/releases/$(jq -r .id <<<"$release")" \
+              -f target_commitish="$MERGE_SHA" -F draft=false --jq .html_url)"
+          else
+            # No draft (release-draft.yml did not run): notes from the merge.
+            gh api "repos/$GH_REPO/releases/generate-notes" \
+              -f tag_name="$tag" -f target_commitish="$MERGE_SHA" --jq .body > notes.md
+            { echo "Release PR: $PR_URL"; echo; cat notes.md; } > body.md
+            url="$(gh release create "$tag" --target "$MERGE_SHA" \
+              --title "$tag" --notes-file body.md)"
+          fi
+          echo "Published the release $tag at ${MERGE_SHA::7}: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if gh api "repos/$GH_REPO/actions/workflows/release.yml" > /dev/null 2>&1; then
+            gh workflow run release.yml --ref "$tag"
+            echo "Started release.yml on $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
