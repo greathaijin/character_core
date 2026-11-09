@@ -1,0 +1,82 @@
+# Release PR (release/vX.Y.Z -> main) -> create the draft GitHub Release vX.Y.Z
+# with notes generated from the release branch; later pushes to the PR refresh
+# the generated part of the notes. Publishing the draft after the merge creates
+# the tag vX.Y.Z on main. Nothing is published here.
+name: Release draft
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+concurrency:
+  group: release-draft-${{ github.head_ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    # Only release branches of this repository; never forks or feature branches.
+    if: >-
+      startsWith(github.head_ref, 'release/v')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    # GitHub-hosted only: never the self-hosted production runner.
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or update the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          set -euo pipefail
+          tag="${HEAD_REF#release/}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$HEAD_REF is not release/vX.Y.Z"
+            exit 1
+          fi
+
+          # Drafts have no tag yet, so look them up in the list, not by tag.
+          release="$(gh api "repos/$GH_REPO/releases" --paginate \
+            --jq ".[] | select(.tag_name == \"$tag\") | {id, draft, html_url} | @json")"
+          release="${release%%$'\n'*}"
+          if [ -n "$release" ] && [ "$(jq -r .draft <<<"$release")" != "true" ]; then
+            echo "::warning::Release $tag is already published; left unchanged"
+            exit 0
+          fi
+
+          # Notes from the release branch (main has none of it before the
+          # merge), since the latest published release.
+          start='<!-- release-draft:generated:start -->'
+          end='<!-- release-draft:generated:end -->'
+          gh api "repos/$GH_REPO/releases/generate-notes" \
+            -f tag_name="$tag" -f target_commitish="$HEAD_REF" --jq .body > notes.md
+          { echo "$start"; cat notes.md; echo; echo "$end"; } > generated.md
+
+          if [ -z "$release" ]; then
+            { echo "Release PR: $PR_URL"; echo; cat generated.md; } > body.md
+            url="$(gh release create "$tag" --draft --target "$BASE_REF" \
+              --title "$tag" --notes-file body.md)"
+            echo "Created the draft release $tag: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Replace only the generated part, so text written around it stays.
+          id="$(jq -r .id <<<"$release")"
+          gh api "repos/$GH_REPO/releases/$id" --jq .body | tr -d '\r' > current.md
+          if ! grep -qF "$start" current.md || ! grep -qF "$end" current.md; then
+            echo "::warning::The draft $tag has no generated-notes markers; left unchanged"
+            exit 0
+          fi
+          awk -v start="$start" -v end="$end" -v gen=generated.md '
+            $0 == start { while ((getline line < gen) > 0) print line; skip = 1; next }
+            $0 == end   { skip = 0; next }
+            !skip
+          ' current.md > body.md
+          gh api -X PATCH "repos/$GH_REPO/releases/$id" \
+            -f target_commitish="$BASE_REF" -F body=@body.md > /dev/null
+          echo "Updated the draft release $tag: $(jq -r .html_url <<<"$release")" | tee -a "$GITHUB_STEP_SUMMARY"
