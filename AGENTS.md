@@ -4,7 +4,7 @@ Character Core の JSON Schema と validator を持つ Python パッケージ。
 
 ## リリース
 
-- `release/vX.Y.Z` → `main` の PR を作ると（その後の push でも）、`.github/workflows/release-draft.yml` が Release `vX.Y.Z` の下書き（リリースノートは release ブランチから自動生成）を作り、push のたびに自動生成の部分を更新する。PR をマージしてから下書きを Publish すると、`main` に `vX.Y.Z` のタグができる。
+- `release/vX.Y.Z` → `main` の PR を作ると（その後の push でも）、`.github/workflows/release-draft.yml` が Release `vX.Y.Z` の下書き（リリースノートは release ブランチから自動生成）を作り、push のたびに自動生成の部分を更新する。下書きのタグの向き先は release ブランチで、Publish すると release ブランチの head に `vX.Y.Z` のタグができる。マージの前でも後でも Publish できる（後なら、release ブランチを消す前に）。
 
 ## ブランチ運用
 
