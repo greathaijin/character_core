@@ -1,7 +1,8 @@
 # Release PR (release/vX.Y.Z -> main) -> create the draft GitHub Release vX.Y.Z
 # with notes generated from the release branch; later pushes to the PR refresh
-# the generated part of the notes. Publishing the draft after the merge creates
-# the tag vX.Y.Z on main. Nothing is published here.
+# the generated part of the notes. The draft targets the PR's head commit (the
+# one staging tested, which the merge brings into main), so publishing it
+# creates the tag vX.Y.Z on that commit. Nothing is published here.
 name: Release draft
 
 on:
@@ -30,7 +31,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           HEAD_REF: ${{ github.head_ref }}
-          BASE_REF: ${{ github.base_ref }}
+          # The tag goes on this exact commit, not on a branch name, so it never
+          # depends on when the draft is published relative to the merge.
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_URL: ${{ github.event.pull_request.html_url }}
         run: |
           set -euo pipefail
@@ -54,12 +57,12 @@ jobs:
           start='<!-- release-draft:generated:start -->'
           end='<!-- release-draft:generated:end -->'
           gh api "repos/$GH_REPO/releases/generate-notes" \
-            -f tag_name="$tag" -f target_commitish="$HEAD_REF" --jq .body > notes.md
+            -f tag_name="$tag" -f target_commitish="$HEAD_SHA" --jq .body > notes.md
           { echo "$start"; cat notes.md; echo; echo "$end"; } > generated.md
 
           if [ -z "$release" ]; then
             { echo "Release PR: $PR_URL"; echo; cat generated.md; } > body.md
-            url="$(gh release create "$tag" --draft --target "$BASE_REF" \
+            url="$(gh release create "$tag" --draft --target "$HEAD_SHA" \
               --title "$tag" --notes-file body.md)"
             echo "Created the draft release $tag: $url" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -78,5 +81,5 @@ jobs:
             !skip
           ' current.md > body.md
           gh api -X PATCH "repos/$GH_REPO/releases/$id" \
-            -f target_commitish="$BASE_REF" -F body=@body.md > /dev/null
+            -f target_commitish="$HEAD_SHA" -F body=@body.md > /dev/null
           echo "Updated the draft release $tag: $(jq -r .html_url <<<"$release")" | tee -a "$GITHUB_STEP_SUMMARY"
