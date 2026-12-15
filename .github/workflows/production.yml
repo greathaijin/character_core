@@ -35,9 +35,19 @@ jobs:
         run: |
           set -euo pipefail
           stable='^v[0-9]+\.[0-9]+\.[0-9]+$'
-          [[ "$TAG" =~ $stable ]] || exit 0
+          if [[ "$TAG" == untagged-* ]]; then
+            echo "::error::GitHub published '$TAG'. Set the actual release tag to vX.Y.Z on the same commit, then rerun the PAW release. See README.md."
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ $stable ]]; then
+            echo "::notice::Skipping PAW dispatch for non-version tag '$TAG'."
+            exit 0
+          fi
           ref="$(gh api "repos/$PAW/releases/latest" --jq .tag_name)"
-          [[ "$ref" =~ $stable ]]
+          if ! [[ "$ref" =~ $stable ]]; then
+            echo "::error::PAW Latest has tag '$ref'. Set its release tag to vX.Y.Z before retrying."
+            exit 1
+          fi
           if [[ "$ref" == v0.1.0 ]]; then
             echo "::notice::PAW v0.1.0 predates sync. The next PAW release will import production."
             exit 0
