@@ -76,3 +76,27 @@ Character Core v1 schema remains strict:
 - `avatar`: `{ "source": "none" | "repo" | "url", "path"?: "avatar.png", "url"?: "...", "accent_color": "#6366f1" }`
 - `agent_config`: `agent_enabled`, `model_provider`, `model_name`, `filesystem_mode`, `terminal_mode`, `workspace_subdir`, `autonomy_level`, `system_prompt_extra`, `extra_toolsets`
 - `mcp_grants`: list of `{ "server_id", "enabled", "allowed_tools", "trust_override" }`
+
+## MCP Server (`character-core-mcp`)
+
+External AI agents (Claude Desktop, Claude Code, Antigravity, etc.) can inspect
+production characters, validate Character Core JSON, fetch latest models, and
+create character PRs via the stdio MCP server:
+
+```bash
+python -m pip install -e '.[mcp]'
+CHARACTER_CORE_GITHUB_TOKEN=github_pat_... character-core-mcp
+```
+
+Example MCP client config (`mcpServers`):
+
+```json
+{
+  "character-core": {
+    "command": "/path/to/.venv/bin/character-core-mcp",
+    "env": {
+      "CHARACTER_CORE_GITHUB_TOKEN": "github_pat_..."
+    }
+  }
+}
+```
