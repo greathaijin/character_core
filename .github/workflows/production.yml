@@ -1,0 +1,46 @@
+name: Production characters
+
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install '.[dev]'
+      - run: python -m pytest
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch the latest stable PAW release
+        env:
+          GH_TOKEN: ${{ secrets.PAW_DISPATCH_TOKEN }}
+          PAW: greathaijin/Personal_Agents_World
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          stable='^v[0-9]+\.[0-9]+\.[0-9]+$'
+          [[ "$TAG" =~ $stable ]] || exit 0
+          ref="$(gh api "repos/$PAW/releases/latest" --jq .tag_name)"
+          [[ "$ref" =~ $stable ]]
+          if [[ "$ref" == v0.1.0 ]]; then
+            echo "::notice::PAW v0.1.0 predates sync. The next PAW release will import production."
+            exit 0
+          fi
+          gh api --method POST "repos/$PAW/actions/workflows/release.yml/dispatches" -f ref="$ref"
+          echo "Requested PAW $ref rebuild after $TAG" >> "$GITHUB_STEP_SUMMARY"

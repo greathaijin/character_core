@@ -36,3 +36,24 @@ The package sample at examples/falietta/character_core.json reflects the latest 
 
     python -m pytest
 
+
+## Production characters
+
+Edit `production/<character_id>/character_core.json` and the optional
+`dialogue_examples.jsonl` (one JSON object per line) in the character management UI
+or a PR. The directory name is a permanent ID, matching
+`[a-z0-9][a-z0-9_-]{0,60}` to leave space for the DM prefix. PAW uses
+`identity.name.canonical` as the display name. Keep IDs stable to preserve DMs.
+The initial Falietta definition was copied from the sample. Changes to
+`examples/` never affect production. Neither directory is bundled in the wheel.
+
+Set the repository Actions secret `PAW_DISPATCH_TOKEN` to a fine-grained token
+scoped to `greathaijin/Personal_Agents_World` with Contents read and Actions write.
+Protect release tags and the default branch. Publish a stable GitHub Release
+(`vX.Y.Z`, marked latest) after merging. The production workflow tests the
+release and dispatches PAW's release workflow on its latest stable tag.
+PAW independently resolves the latest published Core and deploys the combined
+image. Check PAW's Release run for the actual deployment result.
+Drafts, prereleases and tag pushes alone do not dispatch. For initial rollout,
+publish Core first. PAW v0.1.0 has no receiver, so the first compatible PAW
+release imports the data itself. Rerun the dispatch job to retry.
