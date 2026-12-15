@@ -57,3 +57,16 @@ image. Check PAW's Release run for the actual deployment result.
 Drafts, prereleases and tag pushes alone do not dispatch. For initial rollout,
 publish Core first. PAW v0.1.0 has no receiver, so the first compatible PAW
 release imports the data itself. Rerun the dispatch job to retry.
+
+### Verify the release tag
+
+Before publishing a draft, check **Choose a tag** as well as the release title.
+After publishing, verify the exact tag PAW will fetch with
+`gh api repos/greathaijin/character_core/releases/latest --jq .tag_name`.
+
+If GitHub returned `untagged-…`, verify the published commit and create the
+intended version tag on that same commit. Never move an existing version tag.
+Edit the existing release to select that tag, keep it marked Latest and check the
+API again. Editing a published release does not repeat the publication event.
+Retry the failed PAW Release run, or manually dispatch PAW's `release.yml`
+on its latest stable tag if there was no failed PAW build.
