@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "status": "active",
+  "avatar": {
+    "source": "repo",
+    "accent_color": "#697b99",
+    "path": "avatar.png"
+  },
+  "agent_config": {
+    "agent_enabled": false,
+    "model_provider": "",
+    "model_name": "",
+    "filesystem_mode": "off",
+    "terminal_mode": "off",
+    "workspace_subdir": "",
+    "autonomy_level": "normal",
+    "system_prompt_extra": "",
+    "extra_toolsets": []
+  },
+  "mcp_grants": []
+}
