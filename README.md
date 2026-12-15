@@ -57,3 +57,22 @@ image. Check PAW's Release run for the actual deployment result.
 Drafts, prereleases and tag pushes alone do not dispatch. For initial rollout,
 publish Core first. PAW v0.1.0 has no receiver, so the first compatible PAW
 release imports the data itself. Rerun the dispatch job to retry.
+
+## Character Management UI (GitHub Pages)
+
+The static management UI lives in `web/` and deploys to GitHub Pages via
+`.github/workflows/pages.yml`. It validates `character_core.json` against
+`character-core.v1.schema.json` in the browser, edits `dialogue_examples.jsonl`,
+manages PAW settings (`paw_config.json` and uploaded `avatar.*` images), and
+creates pull requests via the GitHub REST / Git Data API using a user-provided
+Fine-grained PAT (`Contents: Read and write`, `Pull requests: Read and write`).
+
+### PAW Settings (`production/<character_id>/paw_config.json`)
+
+PAW-specific settings are stored separately from `character_core.json` so the
+Character Core v1 schema remains strict:
+
+- `status`: `"active" | "draft" | "archived"`
+- `avatar`: `{ "source": "none" | "repo" | "url", "path"?: "avatar.png", "url"?: "...", "accent_color": "#6366f1" }`
+- `agent_config`: `agent_enabled`, `model_provider`, `model_name`, `filesystem_mode`, `terminal_mode`, `workspace_subdir`, `autonomy_level`, `system_prompt_extra`, `extra_toolsets`
+- `mcp_grants`: list of `{ "server_id", "enabled", "allowed_tools", "trust_override" }`
